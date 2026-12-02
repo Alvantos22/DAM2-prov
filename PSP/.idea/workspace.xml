@@ -4,32 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="9dccfd18-a610-4cfd-bd79-9ae35f577f25" name="Changes" comment="5. ReentrantLock, Semaphore, AtomicInteger — Alternativas a synchronized (5.1)">
-      <change afterPath="$PROJECT_DIR$/../ADE/.idea/ADE.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/Taller.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerCompletable.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerConContadores.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerExecutor.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerPriority.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerSemaphore.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerVirtualVIP.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Ejercicios/src/main/Apuntes/Taller/TallerVirtuales.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/mi-proyecto.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../.idea/DAM2-prov.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../.idea/modules.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../ADE/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../ADE/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../ADE/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../ADE/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_01_10_2026_22_34_[Changes]/shelved.patch" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_01_10_2026_22_34_[Changes]1/shelved.patch" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_01_10_2026_22_34__Changes_.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_01_10_2026_22_34__Changes_1.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_10_01_26_10_39_[Changes]/shelved.patch" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_10_01_26_10_39__Changes_.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-    </list>
+    <list default="true" id="9dccfd18-a610-4cfd-bd79-9ae35f577f25" name="Changes" comment="Ejercicos Repaso Hilos" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -62,9 +37,12 @@
       </branch-storage>
     </favorite-branches>
     <option name="RECENT_BRANCH_BY_REPOSITORY">
-      <map />
+      <map>
+        <entry key="$PROJECT_DIR$/.." value="main" />
+      </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+    <option name="ROOT_SYNC" value="DONT_SYNC" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
   &quot;lastFilter&quot;: {
@@ -72,12 +50,22 @@
     &quot;assignee&quot;: &quot;Alvantos22&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/Alvantos22/DAM2-prov.git&quot;,
-    &quot;accountId&quot;: &quot;390ea72e-e2b6-445d-8f85-d139e79fab30&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/Alvantos22/DAM2-prov.git",
+    "accountId": "390ea72e-e2b6-445d-8f85-d139e79fab30"
+  },
+  "recentNewPullRequestHead": {
+    "server": {
+      "useHttp": false,
+      "host": "github.com",
+      "port": null,
+      "suffix": null
+    },
+    "owner": "Alvantos22",
+    "repository": "DAM2-prov"
   }
-}</component>
+}]]></component>
   <component name="ProjectColorInfo">{
     &quot;associatedIndex&quot;: 4
     }</component>
@@ -97,12 +85,13 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "#25 on PSP",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/Santos/IdeaProjects/Dam2_prov/PSP",
+    "last_opened_file_path": "C:/Users/Santos/IdeaProjects/DAM2-prov/PSP",
     "node.js.detected.package.jshint": "true",
     "node.js.selected.package.jshint": "",
-    "nodejs_package_manager_path": "npm"
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "configurable.group.language"
   }
 }]]></component>
   <component name="RecentsManager">
@@ -189,8 +178,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10968.63" />
-        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10968.63" />
+        <option value="bundled-jdk-30f59d01ecdd-2df11533d9fe-intellij.indexing.shared.core-IU-262.11879.100" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.11879.100" />
       </set>
     </attachedChunks>
   </component>
@@ -207,10 +196,25 @@
       <workItem from="1790843900745" duration="174000" />
       <workItem from="1792347981808" duration="7321000" />
       <workItem from="1792392528973" duration="7519000" />
+      <workItem from="1794422609396" duration="348000" />
+      <workItem from="1794859834427" duration="121000" />
     </task>
+    <task id="LOCAL-00001" summary="Ejercicos Repaso Hilos">
+      <option name="closed" value="true" />
+      <created>1794859872102</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1794859872102</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Ejercicos Repaso Hilos" />
+    <option name="LAST_COMMIT_MESSAGE" value="Ejercicos Repaso Hilos" />
   </component>
 </project>

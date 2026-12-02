@@ -4,27 +4,27 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="28b479b6-03bf-4705-bf49-98c00a41990f" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/Raya_de_3/src/main/java/config/MessageConstants.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Raya_de_3/src/main/java/config/ThymeleafInitializer.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Raya_de_3/src/main/java/org/example/RayaDeTres.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Raya_de_3" beforeDir="false" afterPath="$PROJECT_DIR$/Raya_de_3" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Raya_de_3/src/main/java/MiPrimerServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/Raya_de_3/src/main/java/org/example/MiPrimerServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Raya_de_3/src/main/webapp/WEB-inf/templates/tresEnRaya.html" beforeDir="false" afterPath="$PROJECT_DIR$/Raya_de_3/src/main/webapp/WEB-inf/templates/tresEnRaya.html" afterDir="false" />
+    <list default="true" id="28b479b6-03bf-4705-bf49-98c00a41990f" name="Changes" comment="Correccion Examen Servelt + estadisticas">
+      <change beforePath="$PROJECT_DIR$/Raya_de_3.zip" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/.idea/encodings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/TresEnRayaEnhanced/pom.xml" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="CopilotPersistence">
-    <persistenceIdMap>
-      <entry key="_C:/Users/Santos/IdeaProjects/Dam2_prov/PSP/Web" value="3LaYAIH2gsiBvn8UvkV2SxgR6Z9" />
-    </persistenceIdMap>
-  </component>
   <component name="Git.Settings">
-    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/Raya_de_3" />
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$/../.." value="main" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../.." />
     <option name="ROOT_SYNC" value="DONT_SYNC" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -44,23 +44,6 @@
   &quot;fromUser&quot;: false
 }</component>
   <component name="ProjectId" id="3LHEUHB6PUNrd85ZAj9RTp5UqLj" />
-  <component name="ProjectSessionTemplates">
-    <option name="panelTemplate">
-      <template>
-        <option name="ensembleEnabled" value="false" />
-        <option name="modeId" value="Agent" />
-        <option name="model">
-          <model>
-            <option name="modelType" value="builtin_id" />
-            <option name="modelValue" value="auto" />
-          </model>
-        </option>
-        <option name="targetType" value="BACKGROUND" />
-        <option name="worktreeMode" value="WORKSPACE" />
-      </template>
-    </option>
-    <option name="version" value="1" />
-  </component>
   <component name="ProjectViewState">
     <option name="showLibraryContents" value="true" />
   </component>
@@ -68,32 +51,18 @@
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "copilot.chat.legacySessionMetadata.migrated": "true",
-    "git-widget-placeholder": "master",
+    "git-widget-placeholder": "PSP",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/Santos/IdeaProjects/Dam2_prov/PSP/Web",
-    "nodejs_package_manager_path": "npm"
+    "last_opened_file_path": "C:/Users/Santos/IdeaProjects/Dam2_prov/PSP/Web"
   }
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\Santos\IdeaProjects\Dam2_prov\PSP\Web\Raya_de_3\src\main\webapp\WEB-inf\templates" />
     </key>
-  </component>
-  <component name="RunManager">
-    <configuration default="true" type="JetRunConfigurationType">
-      <module name="Web" />
-      <method v="2">
-        <option name="Make" enabled="true" />
-      </method>
-    </configuration>
-    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
-      <module name="Web" />
-      <option name="filePath" />
-      <method v="2" />
-    </configuration>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
@@ -112,12 +81,15 @@
       <updated>1793102607112</updated>
       <workItem from="1793102608171" duration="517000" />
       <workItem from="1793103650685" duration="21000" />
-      <workItem from="1793692242043" duration="721000" />
-      <workItem from="1793693506044" duration="140000" />
+      <workItem from="1794855365209" duration="315000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Correccion Examen Servelt + estadisticas" />
+    <option name="LAST_COMMIT_MESSAGE" value="Correccion Examen Servelt + estadisticas" />
   </component>
 </project>
