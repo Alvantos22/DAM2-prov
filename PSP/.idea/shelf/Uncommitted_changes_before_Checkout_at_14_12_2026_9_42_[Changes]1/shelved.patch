@@ -1,0 +1,1628 @@
+Index: rest/demo1/src/main/java/com/example/demo/ui/service/AuthService.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/service/AuthService.java b/rest/demo1/src/main/java/com/example/demo/ui/service/AuthService.java
+new file mode 100644
+--- /dev/null	(date 1796379083967)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/service/AuthService.java	(date 1796379083967)
+@@ -0,0 +1,60 @@
++package com.example.demo.ui.service;
++
++import com.example.demo.data.UserRepository;
++import com.example.demo.data.mappers.UsuarioMapper;
++import com.example.demo.data.modelo.UserEntity;
++import com.example.demo.domain.modelo.Usuario;
++import jakarta.servlet.http.HttpSession;
++
++import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.stereotype.Service;
++
++import java.util.Optional;
++
++@Service
++public class AuthService {
++
++    private final UserRepository usuarioRepository;
++    private final PasswordEncoder passwordEncoder;
++    private final UsuarioMapper usuarioMapper;
++
++    public AuthService(UserRepository usuarioRepository, PasswordEncoder passwordEncoder, UsuarioMapper usuarioMapper) {
++        this.usuarioRepository = usuarioRepository;
++        this.passwordEncoder = passwordEncoder;
++        this.usuarioMapper = usuarioMapper;
++    }
++
++    public Optional<Usuario> login(String username, String password, HttpSession session) {
++        Optional<UserEntity> usuario = usuarioRepository.findByName(username);
++
++        // Verificar la contraseña usando BCrypt
++        if (usuario.isPresent() && passwordEncoder.matches(password, usuario.get().getPassword())) {
++            // Guardamos el usuario en la sesión
++            session.setAttribute("usuario", usuario);
++            return Optional.ofNullable(usuarioMapper.toModel(usuario.get()));
++        }
++
++        return Optional.empty();
++    }
++
++    public void logout(HttpSession session) {
++        session.invalidate();
++    }
++
++    public boolean isAuthenticated(HttpSession session) {
++        return session.getAttribute("usuario") != null;
++    }
++
++    public Long getUsuarioIdFromSession(HttpSession session) {
++        return ((Usuario) session.getAttribute("usuario")).id();
++    }
++
++    public String getRolFromSession(HttpSession session) {
++        return (String) session.getAttribute("rol");
++    }
++
++    public boolean isAdmin(HttpSession session) {
++        String rol = getRolFromSession(session);
++        return "ADMIN".equals(rol);
++    }
++}
+Index: rest/demo1/src/main/java/com/example/demo/ui/interceptor/AuthInterceptor.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/interceptor/AuthInterceptor.java b/rest/demo1/src/main/java/com/example/demo/ui/interceptor/AuthInterceptor.java
+new file mode 100644
+--- /dev/null	(date 1796379084064)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/interceptor/AuthInterceptor.java	(date 1796379084064)
+@@ -0,0 +1,107 @@
++package com.example.demo.ui.interceptor;
++
++
++
++import com.example.demo.ui.service.AuthService;
++import jakarta.servlet.http.HttpServletRequest;
++import jakarta.servlet.http.HttpServletResponse;
++
++import org.springframework.http.HttpStatus;
++import org.springframework.stereotype.Component;
++import org.springframework.web.method.HandlerMethod;
++import org.springframework.web.servlet.HandlerInterceptor;
++import tools.jackson.databind.ObjectMapper;
++
++import java.util.Map;
++
++@Component
++public class AuthInterceptor implements HandlerInterceptor {
++
++    private final AuthService authService;
++    private final ObjectMapper objectMapper;
++
++    public AuthInterceptor(AuthService authService, ObjectMapper objectMapper) {
++        this.authService = authService;
++        this.objectMapper = objectMapper;
++    }
++
++    @Override
++    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
++        if (!(handler instanceof HandlerMethod handlerMethod)) {
++            return true;
++        }
++        request.getHeader("Authorization");
++
++
++        request.setAttribute("rol","admin");
++
++        // Verificar si el endpoint está en /api/
++        String path = request.getRequestURI();
++        if (!path.startsWith("/api/")) {
++            return true;
++        }
++
++        // Excluir endpoints públicos
++        if (path.startsWith("/api/auth/login") ||
++            path.startsWith("/api/auth/register") ||
++            path.startsWith("/api/auth/activar") ||
++            path.startsWith("/api/auth/session")) {
++            return true;
++        }
++
++        RequiresAuth requiresAuth = handlerMethod.getMethodAnnotation(RequiresAuth.class);
++        String httpMethod = request.getMethod();
++
++        // Si tiene anotación @RequiresAuth, usarla
++        if (requiresAuth != null) {
++            if (!authService.isAuthenticated(request.getSession())) {
++                sendJsonError(response, HttpStatus.UNAUTHORIZED, "Debe iniciar sesión");
++                return false;
++            }
++
++            if (requiresAuth.admin() && !authService.isAdmin(request.getSession())) {
++                sendJsonError(response, HttpStatus.FORBIDDEN, "Acceso denegado");
++                return false;
++            }
++
++            return true;
++        }
++
++        // Reglas automáticas por método HTTP
++        switch (httpMethod) {
++            case "GET":
++                // GET requiere USER (cualquier usuario autenticado)
++                if (!authService.isAuthenticated(request.getSession())) {
++                    sendJsonError(response, HttpStatus.UNAUTHORIZED, "Debe iniciar sesión para acceder a este recurso");
++                    return false;
++                }
++                break;
++
++            case "POST", "PUT", "PATCH", "DELETE":
++                // POST, PUT, PATCH, DELETE requieren ADMIN
++                if (!authService.isAuthenticated(request.getSession())) {
++                    sendJsonError(response, HttpStatus.UNAUTHORIZED, "Debe iniciar sesión");
++                    return false;
++                }
++
++                if (!authService.isAdmin(request.getSession())) {
++                    sendJsonError(response, HttpStatus.FORBIDDEN, "Solo los administradores pueden realizar esta acción");
++                    return false;
++                }
++                break;
++
++            default:
++                // Otros métodos HTTP (OPTIONS, HEAD, etc.) pasan sin verificación
++                break;
++        }
++
++        return true;
++    }
++
++    private void sendJsonError(HttpServletResponse response, HttpStatus status, String message) throws Exception {
++        response.setStatus(status.value());
++        response.setContentType("application/json");
++        response.setCharacterEncoding("UTF-8");
++        response.getWriter().write(objectMapper.writeValueAsString(Map.of("message", message)));
++    }
++}
+Index: rest/demo1/src/main/java/com/example/demo/ui/interceptor/RequiresAuth.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/interceptor/RequiresAuth.java b/rest/demo1/src/main/java/com/example/demo/ui/interceptor/RequiresAuth.java
+new file mode 100644
+--- /dev/null	(date 1796379084008)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/interceptor/RequiresAuth.java	(date 1796379084008)
+@@ -0,0 +1,12 @@
++package com.example.demo.ui.interceptor;
++
++import java.lang.annotation.ElementType;
++import java.lang.annotation.Retention;
++import java.lang.annotation.RetentionPolicy;
++import java.lang.annotation.Target;
++
++@Target(ElementType.METHOD)
++@Retention(RetentionPolicy.RUNTIME)
++public @interface RequiresAuth {
++    boolean admin() default false;
++}
+Index: rest/demo1/src/main/java/com/example/demo/ui/errors/GlobalExceptionHandler.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/errors/GlobalExceptionHandler.java b/rest/demo1/src/main/java/com/example/demo/ui/errors/GlobalExceptionHandler.java
+new file mode 100644
+--- /dev/null	(date 1796379084035)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/errors/GlobalExceptionHandler.java	(date 1796379084035)
+@@ -0,0 +1,42 @@
++package com.example.demo.ui.errors;
++
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
++import org.springframework.http.converter.HttpMessageNotReadableException;
++import org.springframework.web.bind.MethodArgumentNotValidException;
++import org.springframework.web.bind.MissingServletRequestParameterException;
++import org.springframework.web.bind.annotation.ExceptionHandler;
++import org.springframework.web.bind.annotation.RestControllerAdvice;
++import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
++
++import java.util.HashMap;
++import java.util.Map;
++
++@RestControllerAdvice
++public class GlobalExceptionHandler {
++
++    @ExceptionHandler({
++            MethodArgumentTypeMismatchException.class,
++            HttpMessageNotReadableException.class,
++            MissingServletRequestParameterException.class
++    })
++    public ResponseEntity<Map<String, Object>> handleBadRequest(Exception ex) {
++        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
++                .body(Map.of("success", false, "message", "Petición inválida"));
++    }
++
++    @ExceptionHandler(MethodArgumentNotValidException.class)
++    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
++        Map<String, String> errores = new HashMap<>();
++        ex.getBindingResult().getFieldErrors()
++                .forEach(e -> errores.put(e.getField(), e.getDefaultMessage()));
++        return ResponseEntity.badRequest()
++                .body(Map.of("success", false, "message", "Datos inválidos", "errores", errores));
++    }
++
++    @ExceptionHandler(Exception.class)
++    public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
++        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
++                .body(Map.of("success", false, "message", "Error interno del servidor"));
++    }
++}
+Index: rest/demo1/src/main/resources/templates/password-hash.html
+===================================================================
+diff --git a/rest/demo1/src/main/resources/templates/password-hash.html b/rest/demo1/src/main/resources/templates/password-hash.html
+new file mode 100644
+--- /dev/null	(date 1796383872466)
++++ b/rest/demo1/src/main/resources/templates/password-hash.html	(date 1796383872466)
+@@ -0,0 +1,281 @@
++<!DOCTYPE html>
++<html xmlns:th="http://www.thymeleaf.org">
++<head>
++    <meta charset="UTF-8">
++    <meta name="viewport" content="width=device-width, initial-scale=1.0">
++    <title>Generador de Hash de Contraseñas</title>
++    <style>
++        * {
++            margin: 0;
++            padding: 0;
++            box-sizing: border-box;
++        }
++
++        body {
++            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
++            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
++            min-height: 100vh;
++            display: flex;
++            justify-content: center;
++            align-items: center;
++            padding: 20px;
++        }
++
++        .container {
++            background: white;
++            border-radius: 16px;
++            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
++            max-width: 700px;
++            width: 100%;
++            padding: 40px;
++        }
++
++        h1 {
++            color: #333;
++            margin-bottom: 10px;
++            font-size: 28px;
++        }
++
++        .subtitle {
++            color: #666;
++            margin-bottom: 30px;
++            font-size: 14px;
++        }
++
++        .form-group {
++            margin-bottom: 20px;
++        }
++
++        label {
++            display: block;
++            margin-bottom: 8px;
++            color: #555;
++            font-weight: 600;
++            font-size: 14px;
++        }
++
++        input[type="text"],
++        input[type="password"] {
++            width: 100%;
++            padding: 12px 16px;
++            border: 2px solid #e0e0e0;
++            border-radius: 8px;
++            font-size: 16px;
++            transition: border-color 0.3s;
++        }
++
++        input[type="text"]:focus,
++        input[type="password"]:focus {
++            outline: none;
++            border-color: #667eea;
++        }
++
++        .radio-group {
++            display: flex;
++            gap: 20px;
++            margin-top: 8px;
++        }
++
++        .radio-option {
++            display: flex;
++            align-items: center;
++            gap: 8px;
++        }
++
++        .radio-option input[type="radio"] {
++            width: 18px;
++            height: 18px;
++            cursor: pointer;
++        }
++
++        .radio-option label {
++            margin: 0;
++            font-weight: normal;
++            cursor: pointer;
++        }
++
++        button {
++            width: 100%;
++            padding: 14px;
++            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
++            color: white;
++            border: none;
++            border-radius: 8px;
++            font-size: 16px;
++            font-weight: 600;
++            cursor: pointer;
++            transition: transform 0.2s, box-shadow 0.2s;
++        }
++
++        button:hover {
++            transform: translateY(-2px);
++            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
++        }
++
++        button:active {
++            transform: translateY(0);
++        }
++
++        .result {
++            margin-top: 30px;
++            padding: 20px;
++            background: #f8f9fa;
++            border-radius: 8px;
++            border-left: 4px solid #667eea;
++        }
++
++        .result h2 {
++            color: #333;
++            margin-bottom: 15px;
++            font-size: 20px;
++        }
++
++        .result-item {
++            margin-bottom: 15px;
++        }
++
++        .result-label {
++            font-weight: 600;
++            color: #555;
++            font-size: 14px;
++            margin-bottom: 5px;
++        }
++
++        .result-value {
++            background: white;
++            padding: 12px;
++            border-radius: 6px;
++            border: 1px solid #e0e0e0;
++            font-family: 'Courier New', monospace;
++            word-break: break-all;
++            color: #333;
++            font-size: 13px;
++        }
++
++        .info-badge {
++            display: inline-block;
++            padding: 4px 10px;
++            background: #667eea;
++            color: white;
++            border-radius: 12px;
++            font-size: 12px;
++            font-weight: 600;
++        }
++
++        .copy-button {
++            width: auto;
++            padding: 8px 16px;
++            margin-top: 10px;
++            font-size: 14px;
++            background: #28a745;
++        }
++
++        .copy-button:hover {
++            background: #218838;
++        }
++
++        .info-box {
++            margin-top: 20px;
++            padding: 15px;
++            background: #e7f3ff;
++            border-left: 4px solid #2196F3;
++            border-radius: 4px;
++        }
++
++        .info-box p {
++            color: #1565C0;
++            font-size: 13px;
++            line-height: 1.6;
++            margin-bottom: 8px;
++        }
++
++        .info-box p:last-child {
++            margin-bottom: 0;
++        }
++    </style>
++</head>
++<body>
++    <div class="container">
++        <h1>🔐 Generador de Hash de Contraseñas</h1>
++        <p class="subtitle">Genera hashes seguros usando BCrypt o PBKDF2</p>
++
++        <form method="get" action="/hash">
++            <div class="form-group">
++                <label for="password">Contraseña a hashear:</label>
++                <input type="text" id="password" name="password"
++                       th:value="${password}"
++                       placeholder="Ingresa una contraseña"
++                       required>
++            </div>
++
++            <div class="form-group">
++                <label>Algoritmo:</label>
++                <div class="radio-group">
++                    <div class="radio-option">
++                        <input type="radio" id="bcrypt" name="algorithm" value="bcrypt"
++                               th:checked="${algorithm == null or algorithm == 'BCrypt'}">
++                        <label for="bcrypt">BCrypt (Recomendado)</label>
++                    </div>
++                    <div class="radio-option">
++                        <input type="radio" id="pbkdf2" name="algorithm" value="pbkdf2"
++                               th:checked="${algorithm == 'PBKDF2'}">
++                        <label for="pbkdf2">PBKDF2</label>
++                    </div>
++                    <div class="radio-option">
++                        <input type="radio" id="argon2" name="algorithm" value="argon2"
++                               th:checked="${algorithm == 'argon2'}">
++                        <label for="argon2">Argon2id</label>
++                    </div>
++
++                </div>
++            </div>
++
++            <button type="submit">Generar Hash</button>
++        </form>
++
++        <div th:if="${hash}" class="result">
++            <h2>✅ Resultado</h2>
++
++            <div class="result-item">
++                <div class="result-label">Contraseña Original:</div>
++                <div class="result-value" th:text="${password}"></div>
++            </div>
++
++            <div class="result-item">
++                <div class="result-label">
++                    Hash Generado
++                    <span class="info-badge" th:text="${algorithm}"></span>
++                    <span class="info-badge" th:text="${hashLength + ' caracteres'}"></span>
++                </div>
++                <div class="result-value" th:text="${hash}" id="hashValue"></div>
++                <button class="copy-button" onclick="copyToClipboard()">📋 Copiar Hash</button>
++            </div>
++        </div>
++
++        <div class="info-box">
++            <p><strong>💡 BCrypt:</strong> Algoritmo de hashing adaptativo con salt automático. Recomendado para contraseñas en Spring Security.</p>
++            <p><strong>💡 PBKDF2:</strong> Algoritmo basado en HMAC con múltiples iteraciones. Estándar NIST para derivación de claves.</p>
++            <p><strong>💡 Argon2:</strong> el mas seguro</p>
++            <p><strong>⚠️ Importante:</strong> Cada vez que generes el hash, será diferente (incluso con la misma contraseña) debido al salt aleatorio.</p>
++        </div>
++    </div>
++
++    <script>
++        function copyToClipboard() {
++            const hashValue = document.getElementById('hashValue').innerText;
++            navigator.clipboard.writeText(hashValue).then(() => {
++                const button = event.target;
++                const originalText = button.innerText;
++                button.innerText = '✅ Copiado!';
++                button.style.background = '#218838';
++
++                setTimeout(() => {
++                    button.innerText = originalText;
++                    button.style.background = '';
++                }, 2000);
++            });
++        }
++    </script>
++</body>
++</html>
++
+Index: rest/demo1/src/main/java/com/example/demo/ui/service/EmailService.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/service/EmailService.java b/rest/demo1/src/main/java/com/example/demo/ui/service/EmailService.java
+new file mode 100644
+--- /dev/null	(date 1796388332952)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/service/EmailService.java	(date 1796388332952)
+@@ -0,0 +1,167 @@
++package com.example.demo.ui.service;
++
++import jakarta.mail.internet.MimeMessage;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import org.springframework.mail.javamail.JavaMailSender;
++import org.springframework.mail.javamail.MimeMessageHelper;
++import org.springframework.stereotype.Service;
++
++@Service
++public class EmailService {
++
++    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
++    private final JavaMailSender mailSender;
++
++    public EmailService(JavaMailSender mailSender) {
++        this.mailSender = mailSender;
++    }
++
++    public void enviarEmailActivacion(String destinatario, String nombreUsuario, String codigoActivacion) {
++
++        try
++        {
++            MimeMessage mensaje = mailSender.createMimeMessage();
++            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
++
++            helper.setTo(destinatario);
++            helper.setSubject("Activación de cuenta - Sistema");
++            helper.setText(construirMensajeActivacion(nombreUsuario, codigoActivacion), true);
++            mailSender.send(mensaje);
++        } catch (Exception e) {
++            log.error("Error al enviar correo a {}", destinatario, e);
++            System.err.println("Error al enviar correo: " + e.getMessage());
++            // En desarrollo, mostramos el código en consola
++            System.out.println("=================================================");
++            System.out.println("CÓDIGO DE ACTIVACIÓN PARA: " + destinatario);
++            System.out.println("Código: " + codigoActivacion);
++            System.out.println("=================================================");
++        }
++    }
++
++    private String construirMensajeActivacion(String nombreUsuario, String codigoActivacion) {
++        return """
++                <!DOCTYPE html>
++                <html>
++                <head>
++                    <meta charset="UTF-8">
++                    <style>
++                        body {
++                            font-family: Arial, sans-serif;
++                            line-height: 1.6;
++                            color: #333;
++                            max-width: 600px;
++                            margin: 0 auto;
++                            padding: 20px;
++                            background-color: #f4f4f4;
++                        }
++                        .container {
++                            background-color: #ffffff;
++                            border-radius: 10px;
++                            padding: 40px;
++                            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
++                        }
++                        .header {
++                            text-align: center;
++                            color: #4CAF50;
++                            margin-bottom: 30px;
++                            font-size: 28px;
++                        }
++                        .content {
++                            font-size: 16px;
++                        }
++                        .code-box {
++                            background: linear-gradient(135deg, #667eea 0%%, #764ba2 100%%);
++                            color: white;
++                            font-size: 28px;
++                            font-weight: bold;
++                            text-align: center;
++                            padding: 25px;
++                            border-radius: 8px;
++                            margin: 30px 0;
++                            letter-spacing: 4px;
++                            font-family: 'Courier New', monospace;
++                            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
++                        }
++                        .button {
++                            display: inline-block;
++                            background: linear-gradient(135deg, #667eea 0%%, #764ba2 100%%);
++                            color: white !important;
++                            padding: 15px 40px;
++                            text-decoration: none;
++                            border-radius: 25px;
++                            margin: 20px 0;
++                            text-align: center;
++                            font-weight: bold;
++                            font-size: 16px;
++                            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
++                            transition: transform 0.2s;
++                        }
++                        .button:hover {
++                            transform: translateY(-2px);
++                        }
++                        .alert-box {
++                            background-color: #fff3cd;
++                            border-left: 4px solid #ffc107;
++                            padding: 15px;
++                            margin: 20px 0;
++                            border-radius: 4px;
++                        }
++                        .footer {
++                            margin-top: 40px;
++                            padding-top: 20px;
++                            border-top: 1px solid #e0e0e0;
++                            font-size: 13px;
++                            color: #666;
++                            text-align: center;
++                        }
++                        .emoji {
++                            font-size: 24px;
++                        }
++                    </style>
++                </head>
++                <body>
++                    <div class="container">
++                        <h1 class="header">
++                            <span class="emoji">🎉</span> ¡Bienvenido a nuestro Sistema! <span class="emoji">🎉</span>
++                        </h1>
++                        
++                        <div class="content">
++                            <p>Hola <strong>%s</strong>,</p>
++                            
++                            <p>¡Gracias por registrarte! Estamos emocionados de tenerte con nosotros.</p>
++                            
++                            <p>Para activar tu cuenta, usa el siguiente código de activación:</p>
++                            
++                            <div class="code-box">%s</div>
++                            
++                            <p style="text-align: center;">O simplemente haz clic en el botón de abajo:</p>
++                            
++                            <div style="text-align: center;">
++                                <a href="http://localhost:8080/auth/activar?codigo=%s" class="button">
++                                    ✅ Activar Mi Cuenta
++                                </a>
++                            </div>
++                            
++                            <div class="alert-box">
++                                <strong>⚠️ Importante:</strong> Este código expirará en <strong>24 horas</strong>.
++                            </div>
++                            
++                            <p>Una vez activada tu cuenta, podrás acceder a todas las funcionalidades del sistema.</p>
++                        </div>
++                        
++                        <div class="footer">
++                            <p>Si no has solicitado este registro, por favor ignora este correo.</p>
++                            <p style="margin-top: 15px;">
++                                <strong>Saludos cordiales,</strong><br>
++                                El equipo de Sistema 💼
++                            </p>
++                        </div>
++                    </div>
++                </body>
++                </html>
++                """.formatted(nombreUsuario, codigoActivacion, codigoActivacion);
++    }
++}
++
+Index: rest/demo1/src/main/java/com/example/demo/ui/dto/RegistroRequest.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/dto/RegistroRequest.java b/rest/demo1/src/main/java/com/example/demo/ui/dto/RegistroRequest.java
+new file mode 100644
+--- /dev/null	(date 1796388371732)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/dto/RegistroRequest.java	(date 1796388371732)
+@@ -0,0 +1,8 @@
++package com.example.demo.ui.dto;
++
++public record RegistroRequest(
++    String username,
++    String password,
++    String email,
++    String nombre
++) {}
+Index: rest/demo1/src/main/java/com/example/demo/ui/controller/AuthController.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/controller/AuthController.java b/rest/demo1/src/main/java/com/example/demo/ui/controller/AuthController.java
+new file mode 100644
+--- /dev/null	(date 1796388799483)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/controller/AuthController.java	(date 1796388799483)
+@@ -0,0 +1,344 @@
++package com.example.demo.ui.controller;
++
++import com.example.demo.data.UserRepository;
++import com.example.demo.data.mappers.UsuarioMapper;
++import com.example.demo.data.modelo.UserEntity;
++import com.example.demo.domain.modelo.Usuario;
++import com.example.demo.ui.dto.LoginRequest;
++import com.example.demo.ui.dto.RegistroRequest;
++import com.example.demo.ui.service.AuthService;
++import com.example.demo.ui.service.EmailService;
++import com.example.demo.ui.service.TotpService;
++import dev.samstevens.totp.exceptions.QrGenerationException;
++import jakarta.servlet.http.HttpSession;
++
++
++import lombok.val;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
++import org.springframework.security.crypto.password.PasswordEncoder;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.HashMap;
++import java.util.Map;
++import java.util.Optional;
++import java.util.UUID;
++
++@RestController
++@RequestMapping("/api/auth")
++public class AuthController {
++
++    private final AuthService authService;
++    private final TotpService totpService;
++    private final UserRepository usuarioRepository;
++    private final PasswordEncoder passwordEncoder;
++    private final EmailService emailService;
++
++
++   private final UsuarioMapper userMapper;
++
++    public AuthController(AuthService authService, TotpService totpService, UserRepository usuarioRepository, PasswordEncoder passwordEncoder, EmailService emailService, UsuarioMapper userMapper) {
++        this.authService = authService;
++        this.totpService = totpService;
++        this.usuarioRepository = usuarioRepository;
++        this.passwordEncoder = passwordEncoder;
++        this.emailService = emailService;
++        this.userMapper = userMapper;
++    }
++
++    @PostMapping("/login")
++    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpSession session) {
++        Optional<
++                Usuario> usuario = authService.login(request.username(), request.password(), session);
++
++
++        if (usuario.isPresent()) {
++            Map<String, Object> response = new HashMap<>();
++            response.put("success", true);
++            response.put("message", "Login exitoso");
++            response.put("usuario", Map.of(
++                "id", usuario.get().id(),
++                "username", usuario.get().username(),
++                "email", usuario.get().email(),
++                "nombre", usuario.get().nombre()
++                //"rol", usuario.get().rol()
++            ));
++            return ResponseEntity.ok(response);
++        }
++
++        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++            .body(Map.of("success", false, "message", "Credenciales inválidas"));
++    }
++
++    @PostMapping("/register")
++    public ResponseEntity<?> register(@RequestBody RegistroRequest request) {
++        if (usuarioRepository.existsByName(request.username())) {
++            return ResponseEntity.badRequest()
++                .body(Map.of("success", false, "message", "El username ya existe"));
++        }
++
++        // Hashear la contraseña antes de guardar
++        String hashedPassword = passwordEncoder.encode(request.password());
++        String codigoActivacion = UUID.randomUUID().toString();
++
++
++        Usuario nuevoUsuario = new Usuario(
++            null,
++            request.username(),
++            hashedPassword,
++            request.email(),
++            request.nombre(),
++            "USER",
++                codigoActivacion,
++                false
++        );
++
++        // Generar código de activación aleatorio
++
++        emailService.enviarEmailActivacion("ppepe@ll.com","juan",codigoActivacion);
++
++
++        Usuario usuarioGuardado = userMapper.toModel(usuarioRepository.save(userMapper.toEntity(nuevoUsuario)));
++
++        return ResponseEntity.status(HttpStatus.CREATED)
++            .body(Map.of(
++                "success", true,
++                "message", "Usuario registrado exitosamente",
++                "usuario", Map.of(
++                    "id", usuarioGuardado.id(),
++                    "username", usuarioGuardado.username(),
++                    "email", usuarioGuardado.email(),
++                    "nombre", usuarioGuardado.nombre()
++                )
++            ));
++    }
++
++    @PostMapping("/logout")
++    public ResponseEntity<?> logout(HttpSession session) {
++        authService.logout(session);
++        return ResponseEntity.ok(Map.of("success", true, "message", "Logout exitoso"));
++    }
++
++    @GetMapping("/session")
++    public ResponseEntity<?> checkSession(HttpSession session) {
++        if (authService.isAuthenticated(session)) {
++            Long usuarioId = authService.getUsuarioIdFromSession(session);
++            Optional<UserEntity> usuario = usuarioRepository.findById(usuarioId);
++
++            if (usuario.isPresent()) {
++                val user = userMapper.toModel(usuario.get());
++                return ResponseEntity.ok(Map.of(
++                    "authenticated", true,
++                    "usuario", Map.of(
++                        "id", user.id(),
++                        "username", user.username(),
++                        "email", user.email(),
++                        "nombre", user.nombre(),
++                        "rol", user.rol()
++                    )
++                ));
++            }
++        }
++
++        return ResponseEntity.ok(Map.of("authenticated", false));
++    }
++
++
++
++    // ============== ENDPOINTS 2FA (TOTP) ==============
++/*
++    @PostMapping("/2fa/enable")
++    public ResponseEntity<?> enable2FA(HttpSession session) {
++        // Verificar que el usuario esté autenticado
++        if (!authService.isAuthenticated(session)) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "No autenticado"));
++        }
++
++        Long usuarioId = authService.getUsuarioIdFromSession(session);
++        Optional<UserEntity> usuarioOpt = usuarioRepository.findById(usuarioId);
++
++        if (usuarioOpt.isEmpty()) {
++            return ResponseEntity.status(HttpStatus.NOT_FOUND)
++                    .body(Map.of("success", false, "message", "Usuario no encontrado"));
++        }
++
++        UserEntity usuario = usuarioOpt.get();
++
++        try {
++            // Generar secreto TOTP
++            String secret = totpService.generateSecret();
++
++            // Generar QR code
++            String qrCodeUri = totpService.generateQrCodeImageUri(
++                    secret,
++                    usuario.getName(),
++                    "MiAplicacion" // Nombre de tu app que aparecerá en Google Authenticator
++            );
++
++            // Guardar el secreto temporalmente (aún no activado)
++            usuario.setTwoFactorEnabled(false);
++            usuario.setTwoFactorSecret(secret); // Aún no activado hasta confirmar
++            usuarioRepository.save(usuario);
++
++
++            Enable2FAResponse response = new Enable2FAResponse(
++                    secret,
++                    qrCodeUri,
++                    "Escanea el código QR con tu aplicación autenticadora (Google Authenticator, Authy, etc.) y confirma con un código"
++            );
++
++
++
++            return ResponseEntity.ok(Map.of(
++                    "success", true,
++                    "data", response
++            ));
++        } catch (QrGenerationException e) {
++            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
++                    .body(Map.of("success", false, "message", "Error generando código QR: " + e.getMessage()));
++        }
++    }
++
++    /*
++    @PostMapping("/2fa/confirm")
++    public ResponseEntity<?> confirm2FA(@RequestBody Confirm2FARequest request, HttpSession session) {
++        // Verificar que el usuario esté autenticado
++        if (!authService.isAuthenticated(session)) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "No autenticado"));
++        }
++
++        Long usuarioId = authService.getUsuarioIdFromSession(session);
++        Optional<UserEntity> usuarioOpt = usuarioRepository.findById(usuarioId);
++
++        if (usuarioOpt.isEmpty()) {
++            return ResponseEntity.status(HttpStatus.NOT_FOUND)
++                    .body(Map.of("success", false, "message", "Usuario no encontrado"));
++        }
++
++        UserEntity usuario = usuarioOpt.get();
++
++        // Verificar que tiene un secreto pendiente
++        if (usuario.getTwoFactorSecret() == null) {
++            return ResponseEntity.badRequest()
++                    .body(Map.of("success", false, "message", "No hay un proceso de habilitación 2FA pendiente"));
++        }
++
++        // Verificar el código TOTP
++        boolean isValid = totpService.verifyCode(usuario.getTwoFactorSecret(), request.code());
++
++        if (!isValid) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "Código inválido. Verifica que tu app esté sincronizada correctamente."));
++        }
++
++        // Activar 2FA
++        usuario.setTwoFactorEnabled (true);
++        usuarioRepository.save(usuario);
++
++        return ResponseEntity.ok(Map.of(
++                "success", true,
++                "message", "Autenticación de dos factores activada correctamente"
++        ));
++    }
++
++    @PostMapping("/2fa/disable")
++    public ResponseEntity<?> disable2FA(HttpSession session) {
++        // Verificar que el usuario esté autenticado
++        if (!authService.isAuthenticated(session)) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "No autenticado"));
++        }
++
++        Long usuarioId = authService.getUsuarioIdFromSession(session);
++        Optional<UserEntity> usuarioOpt = usuarioRepository.findById(usuarioId);
++
++        if (usuarioOpt.isEmpty()) {
++            return ResponseEntity.status(HttpStatus.NOT_FOUND)
++                    .body(Map.of("success", false, "message", "Usuario no encontrado"));
++        }
++
++        UserEntity usuario = usuarioOpt.get();
++        usuario.setTwoFactorEnabled(false);
++        usuarioRepository.save(usuario);
++
++        return ResponseEntity.ok(Map.of(
++                "success", true,
++                "message", "Autenticación de dos factores desactivada"
++        ));
++    }
++
++    @PostMapping("/2fa/verify")
++    public ResponseEntity<?> verify2FA(@RequestBody Verify2FARequest request, HttpSession session) {
++        // Verificar que hay un login pendiente de 2FA
++        String pendingUsername = (String) session.getAttribute("pendingTwoFactorUsername");
++
++        if (pendingUsername == null || !pendingUsername.equals(request.username())) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "No hay un login pendiente de verificación 2FA"));
++        }
++
++        Optional<UserEntity> usuarioOpt = usuarioRepository.findByName(request.username());
++
++        if (usuarioOpt.isEmpty()) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "Usuario no encontrado"));
++        }
++
++        UserEntity usuario = usuarioOpt.get();
++
++        // Verificar que tiene 2FA habilitado
++        if (!Boolean.TRUE.equals(usuario.getTwoFactorEnabled()) || usuario.getTwoFactorSecret() == null) {
++            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
++                    .body(Map.of("success", false, "message", "El usuario no tiene 2FA habilitado"));
++        }
++
++        // Verificar el código TOTP
++        boolean isValid = totpService.verifyCode(usuario.getTwoFactorSecret(), request.code());
++
++        if (!isValid) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "Código de verificación inválido"));
++        }
++
++        // Código válido - completar el login
++        session.removeAttribute("pendingTwoFactorUsername");
++        session.setAttribute("usuarioId", usuario.getId());
++        session.setAttribute("username", usuario.getName());
++        session.setAttribute("rol", usuario.getRoles());
++
++        return ResponseEntity.ok(Map.of(
++                "success", true,
++                "message", "Login completado exitosamente",
++                "usuario", usuario
++        ));
++    }
++
++
++    @GetMapping("/2fa/status")
++    public ResponseEntity<?> get2FAStatus(HttpSession session) {
++        if (!authService.isAuthenticated(session)) {
++            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
++                    .body(Map.of("success", false, "message", "No autenticado"));
++        }
++
++        Long usuarioId = authService.getUsuarioIdFromSession(session);
++        Optional<UserEntity> usuarioOpt = usuarioRepository.findById(usuarioId);
++
++        if (usuarioOpt.isEmpty()) {
++            return ResponseEntity.status(HttpStatus.NOT_FOUND)
++                    .body(Map.of("success", false, "message", "Usuario no encontrado"));
++        }
++
++        UserEntity usuario = usuarioOpt.get();
++
++        return ResponseEntity.ok(Map.of(
++                "success", true,
++                "twoFactorEnabled", usuario.getTwoFactorEnabled()
++        ));
++    }
++
++
++     */
++}
+Index: rest/demo1/src/main/java/com/example/demo/ui/dto/LoginRequest.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/dto/LoginRequest.java b/rest/demo1/src/main/java/com/example/demo/ui/dto/LoginRequest.java
+new file mode 100644
+--- /dev/null	(date 1796387069756)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/dto/LoginRequest.java	(date 1796387069756)
+@@ -0,0 +1,6 @@
++package com.example.demo.ui.dto;
++
++public record LoginRequest(
++    String username,
++    String password
++) {}
+Index: rest/demo1/src/main/java/com/example/demo/ui/service/TotpService.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/service/TotpService.java b/rest/demo1/src/main/java/com/example/demo/ui/service/TotpService.java
+new file mode 100644
+--- /dev/null	(date 1796388332944)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/service/TotpService.java	(date 1796388332944)
+@@ -0,0 +1,98 @@
++package com.example.demo.ui.service;
++
++import dev.samstevens.totp.code.*;
++import dev.samstevens.totp.exceptions.CodeGenerationException;
++import dev.samstevens.totp.exceptions.QrGenerationException;
++import dev.samstevens.totp.qr.QrData;
++import dev.samstevens.totp.qr.QrGenerator;
++import dev.samstevens.totp.qr.ZxingPngQrGenerator;
++import dev.samstevens.totp.secret.DefaultSecretGenerator;
++import dev.samstevens.totp.time.SystemTimeProvider;
++import dev.samstevens.totp.time.TimeProvider;
++import org.springframework.stereotype.Service;
++
++import static dev.samstevens.totp.util.Utils.getDataUriForImage;
++
++/**
++ * Servicio para gestionar TOTP (Time-based One-Time Password) para 2FA.
++ *
++ * TOTP genera códigos de 6 dígitos que cambian cada 30 segundos.
++ * Se basa en un secreto compartido entre servidor y cliente (app autenticadora).
++ */
++@Service
++public class TotpService {
++
++    private final DefaultSecretGenerator secretGenerator = new DefaultSecretGenerator();
++    private final QrGenerator qrGenerator = new ZxingPngQrGenerator();
++    private final TimeProvider timeProvider = new SystemTimeProvider();
++    private final CodeGenerator codeGenerator = new DefaultCodeGenerator();
++    private final CodeVerifier verifier;
++
++    public TotpService() {
++        // Configurar el verificador con HashingAlgorithm SHA1 y 30 segundos de ventana
++        DefaultCodeVerifier defaultVerifier = new DefaultCodeVerifier(codeGenerator, timeProvider);
++        // Permitir 1 periodo antes y después (tolerancia de 30 segundos en cada dirección)
++        defaultVerifier.setTimePeriod(30);
++        defaultVerifier.setAllowedTimePeriodDiscrepancy(1);
++        this.verifier = defaultVerifier;
++    }
++
++    /**
++     * Genera un secreto aleatorio para TOTP.
++     * Este secreto debe guardarse en la base de datos del usuario.
++     *
++     * @return El secreto en formato Base32
++     */
++    public String generateSecret() {
++        return secretGenerator.generate();
++    }
++
++    /**
++     * Genera un código QR en formato Data URI que el usuario puede escanear
++     * con una app autenticadora (Google Authenticator, Authy, etc.).
++     *
++     * @param secret El secreto TOTP del usuario
++     * @param username El nombre de usuario (se mostrará en la app)
++     * @param issuer El nombre de la aplicación (ej: "MiTienda")
++     * @return URI de imagen PNG con el código QR en formato base64
++     * @throws QrGenerationException Si hay un error generando el QR
++     */
++    public String generateQrCodeImageUri(String secret, String username, String issuer) throws QrGenerationException {
++        QrData data = new QrData.Builder()
++                .label(username)
++                .secret(secret)
++                .issuer(issuer)
++                .algorithm(HashingAlgorithm.SHA1)
++                .digits(6)
++                .period(30)
++                .build();
++
++        byte[] imageData = qrGenerator.generate(data);
++        return getDataUriForImage(imageData, qrGenerator.getImageMimeType());
++    }
++
++    /**
++     * Verifica si un código TOTP proporcionado por el usuario es válido.
++     *
++     * @param secret El secreto TOTP almacenado del usuario
++     * @param code El código de 6 dígitos proporcionado por el usuario
++     * @return true si el código es válido, false si no lo es
++     */
++    public boolean verifyCode(String secret, String code) {
++        return verifier.isValidCode(secret, code);
++    }
++
++    /**
++     * Genera el código TOTP actual para un secreto dado.
++     * Útil para testing o debugging.
++     *
++     * @param secret El secreto TOTP
++     * @return El código TOTP actual de 6 dígitos
++     * @throws CodeGenerationException Si hay un error generando el código
++     */
++    public String getCurrentCode(String secret) throws CodeGenerationException {
++        long currentBucket = Math.floorDiv(timeProvider.getTime(), 30);
++        return codeGenerator.generate(secret, currentBucket);
++    }
++}
++
+Index: rest/demo1/src/main/java/com/example/demo/data/config/DataLoader.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/config/DataLoader.java b/rest/demo1/src/main/java/com/example/demo/data/config/DataLoader.java
+new file mode 100644
+--- /dev/null	(date 1796377056916)
++++ b/rest/demo1/src/main/java/com/example/demo/data/config/DataLoader.java	(date 1796377056916)
+@@ -0,0 +1,41 @@
++package com.example.demo.data.config;
++
++
++import com.example.demo.data.RolesRepository;
++import com.example.demo.data.UserRepository;
++import com.example.demo.data.modelo.RolesEntity;
++import com.example.demo.data.modelo.UserEntity;
++import org.springframework.boot.ApplicationRunner;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.context.annotation.Profile;
++import org.springframework.security.crypto.password.PasswordEncoder;
++
++import java.util.HashSet;
++import java.util.Set;
++
++@Configuration
++@Profile("dev")
++public class DataLoader {
++
++    @Bean
++    ApplicationRunner cargarUsuarios(UserRepository repo, RolesRepository rolesRepo, PasswordEncoder encoder) {
++        return args -> {
++            if (repo.count() == 0) {
++
++                RolesEntity admin = rolesRepo.findByRol("ROLE_ADMIN").orElseThrow();
++                RolesEntity user = rolesRepo.findByRol("ROLE_USER").orElseThrow();
++
++
++                repo.save(UserEntity.builder()
++                        .name("admin")
++                        .password(encoder.encode("admin123"))
++                        .nombre("Administrador")
++                        .email("admin@example.com")
++                        .twoFactorEnabled(false)
++                        .roles(new HashSet<>(Set.of(admin, user)))
++                        .build());
++            }
++        };
++    }
++}
+Index: rest/demo1/src/main/java/com/example/demo/data/UserRepository.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/UserRepository.java b/rest/demo1/src/main/java/com/example/demo/data/UserRepository.java
+new file mode 100644
+--- /dev/null	(date 1796377056949)
++++ b/rest/demo1/src/main/java/com/example/demo/data/UserRepository.java	(date 1796377056949)
+@@ -0,0 +1,41 @@
++package com.example.demo.data;
++
++
++import com.example.demo.data.modelo.UserEntity;
++import org.springframework.data.jpa.repository.EntityGraph;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.ListCrudRepository;
++import org.springframework.stereotype.Repository;
++
++import java.util.List;
++import java.util.Optional;
++
++@Repository
++public interface UserRepository extends ListCrudRepository<UserEntity, Long> {
++
++//    @Query("select u from UserEntity u where u.id = UUID_TO_BIN(:id)")
++//    @Override
++//    Optional<UserEntity> findById(@Param(value = "id") UUID id);
++
++    @EntityGraph(attributePaths = {"roles"})
++    Optional<UserEntity> findByName(String name);
++
++    boolean existsByName(String name);
++
++    @EntityGraph(attributePaths = {"roles"})
++    @Query("select u from UserEntity u")
++    List<UserEntity> getAllWithPermisos();
++
++    @EntityGraph(attributePaths = {"visitas"})
++    Optional<UserEntity> findWithVisitasById(Long id);
++
++//    @Query("""
++//    select u from UserEntity u
++//    JOIN FETCH u.roles permisos
++//    JOIN FETCH u.visitas v
++//    JOIN FETCH v.pois p
++//    JOIN FETCH p.ciudad c
++//    where u.id = :id
++//    """)
++//    Optional<UserEntity> findEnteroById(Long id);
++}
+Index: rest/demo1/src/main/java/com/example/demo/ui/config/PasswordConfig.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/config/PasswordConfig.java b/rest/demo1/src/main/java/com/example/demo/ui/config/PasswordConfig.java
+new file mode 100644
+--- /dev/null	(date 1796377056872)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/config/PasswordConfig.java	(date 1796377056872)
+@@ -0,0 +1,41 @@
++package com.example.demo.ui.config;
++
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
++import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
++import org.springframework.security.crypto.password.*;
++import org.springframework.security.crypto.scrypt.SCryptPasswordEncoder;
++
++import java.util.HashMap;
++import java.util.Map;
++
++@Configuration
++public class PasswordConfig {
++
++    @Bean
++    public PasswordEncoder passwordEncoder() {
++
++        String idForEncode = "argon2";
++
++        Map<String, PasswordEncoder> encoders = new HashMap<>();
++        // saltLength, hashLength, parallelism, memoria (KiB), iteraciones
++        encoders.put(idForEncode, new Argon2PasswordEncoder(16, 32, 1, 19456, 2));
++        encoders.put("bcrypt", new BCryptPasswordEncoder()); // hashes existentes
++
++        encoders.put("noop", NoOpPasswordEncoder.getInstance());
++        encoders.put("pbkdf2", Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8());
++        encoders.put("pbkdf2@SpringSecurity_v5_8", Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8());
++        encoders.put("scrypt", SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8());
++        encoders.put("scrypt@SpringSecurity_v5_8", SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8());
++        //encoders.put("argon2", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
++        encoders.put("argon2@SpringSecurity_v5_8", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
++        encoders.put("sha256", new StandardPasswordEncoder());
++
++
++        return new DelegatingPasswordEncoder(idForEncode, encoders);
++
++        //return new BCryptPasswordEncoder();
++    }
++}
++
+Index: rest/demo1/src/main/java/com/example/demo/ui/controller/PasswordHashController.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/controller/PasswordHashController.java b/rest/demo1/src/main/java/com/example/demo/ui/controller/PasswordHashController.java
+new file mode 100644
+--- /dev/null	(date 1796377056931)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/controller/PasswordHashController.java	(date 1796377056931)
+@@ -0,0 +1,54 @@
++package com.example.demo.ui.controller;
++
++import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
++import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
++import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
++import org.springframework.stereotype.Controller;
++import org.springframework.ui.Model;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++
++@Controller
++@RequestMapping("/hash")
++public class PasswordHashController {
++
++    private final BCryptPasswordEncoder bcryptEncoder = new BCryptPasswordEncoder();
++    private final Pbkdf2PasswordEncoder pbkdf2Encoder = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
++    private final Argon2PasswordEncoder argon2Encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
++    @GetMapping
++    public String hashPassword(
++            @RequestParam(required = false) String password,
++            @RequestParam(defaultValue = "bcrypt") String algorithm,
++            Model model) throws ClassNotFoundException {
++
++        if (password != null && !password.isEmpty()) {
++            String hash;
++            String algorithmUsed;
++
++            switch (algorithm.toLowerCase()) {
++                case "pbkdf2":
++                    hash = pbkdf2Encoder.encode(password);
++                    algorithmUsed = "PBKDF2";
++                    break;
++                case "argon2":
++                    hash = argon2Encoder.encode(password);
++                    algorithmUsed = "Argon2";
++                    break;
++                case "bcrypt":
++                default:
++                    hash = bcryptEncoder.encode(password);
++                    algorithmUsed = "BCrypt";
++                    break;
++            }
++
++            model.addAttribute("password", password);
++            model.addAttribute("hash", hash);
++            model.addAttribute("algorithm", algorithmUsed);
++            model.addAttribute("hashLength", hash.length());
++        }
++
++        return "password-hash";
++    }
++}
++
+Index: rest/demo1/src/main/java/com/example/demo/ui/modelo/AlgoPostDTO.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/modelo/AlgoPostDTO.java b/rest/demo1/src/main/java/com/example/demo/ui/modelo/AlgoPostDTO.java
+new file mode 100644
+--- /dev/null	(date 1796377056828)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/modelo/AlgoPostDTO.java	(date 1796377056828)
+@@ -0,0 +1,9 @@
++package com.example.demo.ui.modelo;
++
++public record AlgoPostDTO(
++        int userId,
++        String nombre,
++        String descripcion
++) {
++
++}
+Index: rest/demo1/src/main/java/com/example/demo/data/modelo/RolesEntity.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/modelo/RolesEntity.java b/rest/demo1/src/main/java/com/example/demo/data/modelo/RolesEntity.java
+new file mode 100644
+--- /dev/null	(date 1796377056815)
++++ b/rest/demo1/src/main/java/com/example/demo/data/modelo/RolesEntity.java	(date 1796377056815)
+@@ -0,0 +1,24 @@
++package com.example.demo.data.modelo;
++
++import jakarta.persistence.*;
++import lombok.*;
++
++@Entity
++@Getter
++@Setter
++@Builder
++@ToString
++@NoArgsConstructor
++@Table(name = "roles")
++@AllArgsConstructor
++
++public class RolesEntity {
++    @Id
++    @GeneratedValue(strategy = GenerationType.IDENTITY)
++    @Column(name = "id", nullable = false)
++    private Long id;
++
++    @Column(name = "rol", nullable = false)
++    private String rol;
++
++}
+\ No newline at end of file
+Index: rest/demo1/src/main/java/com/example/demo/data/modelo/UserEntity.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/modelo/UserEntity.java b/rest/demo1/src/main/java/com/example/demo/data/modelo/UserEntity.java
+new file mode 100644
+--- /dev/null	(date 1796377056770)
++++ b/rest/demo1/src/main/java/com/example/demo/data/modelo/UserEntity.java	(date 1796377056770)
+@@ -0,0 +1,45 @@
++package com.example.demo.data.modelo;
++
++import jakarta.persistence.*;
++import lombok.*;
++
++import java.util.Set;
++
++@Entity
++@Getter
++@Setter
++@Builder
++@ToString
++@NoArgsConstructor
++@Table(name = "users")
++@AllArgsConstructor
++
++public class UserEntity {
++
++    @Id
++    @GeneratedValue(strategy = GenerationType.IDENTITY)
++    @Column(name = "id", nullable = false)
++    private Long id;
++
++    @Column(name = "name", nullable = false)
++    private String name;
++
++    @Column(name = "password", nullable = false)
++    private String password;
++
++    private String email;
++    private String nombre;
++
++    private String codigoActivacion;
++    private Boolean activado;
++
++    private Boolean twoFactorEnabled;
++    private String twoFactorSecret;
++
++    @ManyToMany(fetch = FetchType.LAZY)
++    @JoinTable(
++            name = "user_roles",
++            joinColumns = @JoinColumn(name = "user_id"),
++            inverseJoinColumns = @JoinColumn(name = "roles_id"))
++    private Set<RolesEntity> roles;
++}
+Index: rest/demo1/src/main/java/com/example/demo/domain/useCases/AlgoService.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/domain/useCases/AlgoService.java b/rest/demo1/src/main/java/com/example/demo/domain/useCases/AlgoService.java
+new file mode 100644
+--- /dev/null	(date 1796377056843)
++++ b/rest/demo1/src/main/java/com/example/demo/domain/useCases/AlgoService.java	(date 1796377056843)
+@@ -0,0 +1,18 @@
++package com.example.demo.domain.useCases;
++
++import com.example.demo.data.AlgoRepository;
++import com.example.demo.domain.modelo.Algo;
++import org.springframework.stereotype.Service;
++
++@Service
++public class AlgoService {
++    private final AlgoRepository algoRepository;
++
++    public AlgoService(AlgoRepository algoRepository) {
++        this.algoRepository = algoRepository;
++    }
++
++    public Algo newAlgo(Algo algo) {
++       return algoRepository.save(algo);
++    }
++}
+Index: rest/demo1/src/main/java/com/example/demo/data/RolesRepository.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/RolesRepository.java b/rest/demo1/src/main/java/com/example/demo/data/RolesRepository.java
+new file mode 100644
+--- /dev/null	(date 1796377056802)
++++ b/rest/demo1/src/main/java/com/example/demo/data/RolesRepository.java	(date 1796377056802)
+@@ -0,0 +1,14 @@
++package com.example.demo.data;
++
++
++import com.example.demo.data.modelo.RolesEntity;
++import org.springframework.data.repository.ListCrudRepository;
++import org.springframework.stereotype.Repository;
++
++import java.util.Optional;
++import java.util.UUID;
++
++@Repository
++public interface RolesRepository extends ListCrudRepository<RolesEntity, UUID> {
++    Optional<RolesEntity> findByRol(String roleAdmin);
++}
+Index: rest/demo1/src/main/java/com/example/demo/data/mappers/UsuarioMapper.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/mappers/UsuarioMapper.java b/rest/demo1/src/main/java/com/example/demo/data/mappers/UsuarioMapper.java
+new file mode 100644
+--- /dev/null	(date 1796377056787)
++++ b/rest/demo1/src/main/java/com/example/demo/data/mappers/UsuarioMapper.java	(date 1796377056787)
+@@ -0,0 +1,20 @@
++package com.example.demo.data.mappers;
++
++import com.example.demo.data.modelo.UserEntity;
++import com.example.demo.domain.modelo.Usuario;
++import org.mapstruct.Mapper;
++import org.mapstruct.Mapping;
++
++import java.util.List;
++
++@Mapper(componentModel = "spring")
++public interface UsuarioMapper {
++
++    @Mapping(source = "name", target = "username")
++    Usuario toModel(UserEntity entity);
++
++    @Mapping(source = "username", target = "name")
++    UserEntity toEntity(Usuario usuario);
++
++    List<Usuario> toModelList(List<UserEntity> entities);
++}
+Index: rest/demo1/src/main/java/com/example/demo/domain/modelo/Usuario.java
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/domain/modelo/Usuario.java b/rest/demo1/src/main/java/com/example/demo/domain/modelo/Usuario.java
+new file mode 100644
+--- /dev/null	(date 1796377056886)
++++ b/rest/demo1/src/main/java/com/example/demo/domain/modelo/Usuario.java	(date 1796377056886)
+@@ -0,0 +1,19 @@
++package com.example.demo.domain.modelo;
++
++public record Usuario(
++        Long id,
++        String username,
++        String password,
++        String email,
++        String nombre,
++        String rol,
++        String codigoActivacion,
++        Boolean activado,
++        Boolean twoFactorEnabled,
++        String twoFactorSecret
++) {
++
++    public Usuario(Long id, String username, String password, String email, String nombre, String rol, String codigoActivacion, Boolean twoFactorEnabled) {
++        this(id, username, password, email, nombre, rol, codigoActivacion, false, twoFactorEnabled, "");
++    }
++}
+Index: rest/demo1/src/test/java/com/example/demo/Login.http
+===================================================================
+diff --git a/rest/demo1/src/test/java/com/example/demo/Login.http b/rest/demo1/src/test/java/com/example/demo/Login.http
+new file mode 100644
+--- /dev/null	(date 1796314134153)
++++ b/rest/demo1/src/test/java/com/example/demo/Login.http	(date 1796314134153)
+@@ -0,0 +1,13 @@
++POST http://localhost:8080/api/auth/login
++Content-Type: application/json
++
++{
++  "username": "admin",
++  "password": "admin123"
++}
++
++> {%
++    client.log(response.headers)
++    client.global.set("adminSession", response.headers.valuesOf("Set-Cookie")[0]);
++%}
++
+Index: rest/demo1/src/main/resources/data.sql
+===================================================================
+diff --git a/rest/demo1/src/main/resources/data.sql b/rest/demo1/src/main/resources/data.sql
+new file mode 100644
+--- /dev/null	(date 1796197009179)
++++ b/rest/demo1/src/main/resources/data.sql	(date 1796197009179)
+@@ -0,0 +1,2 @@
++insert into roles (id,rol) values (1,'ROLE_ADMIN')
++insert into roles (id,rol) values (2,'ROLE_USER')

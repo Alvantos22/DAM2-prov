@@ -1,0 +1,296 @@
+Index: rest/demo1/pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\r\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\r\n    <modelVersion>4.0.0</modelVersion>\r\n    <parent>\r\n        <groupId>org.springframework.boot</groupId>\r\n        <artifactId>spring-boot-starter-parent</artifactId>\r\n        <version>4.2.0</version>\r\n        <relativePath/> <!-- lookup parent from repository -->\r\n    </parent>\r\n    <groupId>com.dam2</groupId>\r\n    <artifactId>demo1</artifactId>\r\n    <version>0.0.1-SNAPSHOT</version>\r\n    <name>demo1</name>\r\n    <description>demo1</description>\r\n    <url/>\r\n    <licenses>\r\n        <license/>\r\n    </licenses>\r\n    <developers>\r\n        <developer/>\r\n    </developers>\r\n    <scm>\r\n        <connection/>\r\n        <developerConnection/>\r\n        <tag/>\r\n        <url/>\r\n    </scm>\r\n    <properties>\r\n        <java.version>17</java.version>\r\n    </properties>\r\n    <dependencies>\r\n        <dependency>\r\n            <groupId>org.springframework.boot</groupId>\r\n            <artifactId>spring-boot-starter-data-rest</artifactId>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.springframework.boot</groupId>\r\n            <artifactId>spring-boot-starter-webmvc</artifactId>\r\n        </dependency>\r\n\r\n        <dependency>\r\n            <groupId>org.projectlombok</groupId>\r\n            <artifactId>lombok</artifactId>\r\n            <optional>true</optional>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.springframework.boot</groupId>\r\n            <artifactId>spring-boot-starter-data-rest-test</artifactId>\r\n            <scope>test</scope>\r\n        </dependency>\r\n        <dependency>\r\n            <groupId>org.springframework.boot</groupId>\r\n            <artifactId>spring-boot-starter-webmvc-test</artifactId>\r\n            <scope>test</scope>\r\n        </dependency>\r\n    </dependencies>\r\n\r\n    <build>\r\n        <plugins>\r\n            <plugin>\r\n                <groupId>org.springframework.boot</groupId>\r\n                <artifactId>spring-boot-maven-plugin</artifactId>\r\n            </plugin>\r\n            <plugin>\r\n                <groupId>org.apache.maven.plugins</groupId>\r\n                <artifactId>maven-compiler-plugin</artifactId>\r\n                <executions>\r\n                    <execution>\r\n                        <id>default-compile</id>\r\n                        <phase>compile</phase>\r\n                        <goals>\r\n                            <goal>compile</goal>\r\n                        </goals>\r\n                        <configuration>\r\n                            <annotationProcessorPaths>\r\n                                <path>\r\n                                    <groupId>org.projectlombok</groupId>\r\n                                    <artifactId>lombok</artifactId>\r\n                                </path>\r\n                            </annotationProcessorPaths>\r\n                        </configuration>\r\n                    </execution>\r\n                    <execution>\r\n                        <id>default-testCompile</id>\r\n                        <phase>test-compile</phase>\r\n                        <goals>\r\n                            <goal>testCompile</goal>\r\n                        </goals>\r\n                        <configuration>\r\n                            <annotationProcessorPaths>\r\n                                <path>\r\n                                    <groupId>org.projectlombok</groupId>\r\n                                    <artifactId>lombok</artifactId>\r\n                                </path>\r\n                            </annotationProcessorPaths>\r\n                        </configuration>\r\n                    </execution>\r\n                </executions>\r\n            </plugin>\r\n        </plugins>\r\n    </build>\r\n\r\n</project>\r\n
+===================================================================
+diff --git a/rest/demo1/pom.xml b/rest/demo1/pom.xml
+--- a/rest/demo1/pom.xml	(revision 9670da56d6fc85d7d5ae6048e1c49a2307e28d6e)
++++ b/rest/demo1/pom.xml	(date 1796371132595)
+@@ -28,17 +28,22 @@
+     </scm>
+     <properties>
+         <java.version>17</java.version>
++        <mapstruct.version>1.6.3</mapstruct.version>
++        <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+     </properties>
+     <dependencies>
+         <dependency>
+             <groupId>org.springframework.boot</groupId>
+-            <artifactId>spring-boot-starter-data-rest</artifactId>
++            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+         </dependency>
+         <dependency>
+             <groupId>org.springframework.boot</groupId>
+             <artifactId>spring-boot-starter-webmvc</artifactId>
+         </dependency>
+-
++        <dependency>
++            <groupId>org.springframework.security</groupId>
++            <artifactId>spring-security-crypto</artifactId>
++        </dependency>
+         <dependency>
+             <groupId>org.projectlombok</groupId>
+             <artifactId>lombok</artifactId>
+@@ -46,14 +51,56 @@
+         </dependency>
+         <dependency>
+             <groupId>org.springframework.boot</groupId>
+-            <artifactId>spring-boot-starter-data-rest-test</artifactId>
++            <artifactId>spring-boot-starter-thymeleaf-test</artifactId>
+             <scope>test</scope>
++        </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-mail</artifactId>
++        </dependency>
++        <!-- TOTP (Time-based One-Time Password) para 2FA -->
++        <dependency>
++            <groupId>dev.samstevens.totp</groupId>
++            <artifactId>totp</artifactId>
++            <version>1.7.1</version>
+         </dependency>
+         <dependency>
+             <groupId>org.springframework.boot</groupId>
+             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+             <scope>test</scope>
+         </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-data-jpa</artifactId>
++        </dependency>
++        <dependency>
++            <groupId>com.h2database</groupId>
++            <artifactId>h2</artifactId>
++            <scope>runtime</scope>
++        </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-h2console</artifactId>
++        </dependency>
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-devtools</artifactId>
++            <scope>runtime</scope>
++            <optional>true</optional>
++        </dependency>
++        <dependency>
++            <groupId>org.bouncycastle</groupId>
++            <artifactId>bcprov-jdk18on</artifactId>
++            <version>1.87</version>
++        </dependency>
++
++
++        <dependency>
++            <groupId>org.mapstruct</groupId>
++            <artifactId>mapstruct</artifactId>
++            <version>${mapstruct.version}</version>
++        </dependency>
++        <!-- Source: https://mvnrepository.com/artifact/tools.jackson.core/jackson-databind -->
+     </dependencies>
+ 
+     <build>
+@@ -78,7 +125,22 @@
+                                     <groupId>org.projectlombok</groupId>
+                                     <artifactId>lombok</artifactId>
+                                 </path>
++                                <!-- 2º Puente Lombok-MapStruct -->
++                                <path>
++                                    <groupId>org.projectlombok</groupId>
++                                    <artifactId>lombok-mapstruct-binding</artifactId>
++                                    <version>${lombok-mapstruct-binding.version}</version>
++                                </path>
++                                <!-- 3º MapStruct -->
++                                <path>
++                                    <groupId>org.mapstruct</groupId>
++                                    <artifactId>mapstruct-processor</artifactId>
++                                    <version>${mapstruct.version}</version>
++                                </path>
+                             </annotationProcessorPaths>
++                            <compilerArgs>
++                                <arg>-Amapstruct.defaultComponentModel=spring</arg>
++                            </compilerArgs>
+                         </configuration>
+                     </execution>
+                     <execution>
+Index: rest/demo1/src/main/java/com/example/demo/ui/RestAlgos.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.demo.ui;\r\n\r\nimport com.example.demo.data.AlgoRepository;\r\nimport com.example.demo.domain.modelo.Algo;\r\nimport jakarta.servlet.http.HttpSession;\r\nimport org.springframework.beans.factory.annotation.Autowired;\r\nimport org.springframework.http.ResponseEntity;\r\nimport org.springframework.web.bind.annotation.*;\r\n\r\nimport java.util.List;\r\n\r\n@RestController\r\n@RequestMapping(\"/rest/algos\")\r\npublic class RestAlgos {\r\n\r\n\r\nprivate final AlgoRepository algoRepository;\r\n\r\n    public RestAlgos(AlgoRepository algoRepository) {\r\n        this.algoRepository = algoRepository;\r\n    }\r\n\r\n    @GetMapping\r\n    public List<Algo> listAlgos(HttpSession session){\r\n        return algoRepository.findAll();\r\n    }\r\n\r\n    @GetMapping(\"/{id}\")\r\n    public Algo getAlgo(@PathVariable int id) {\r\n        return algoRepository.findById(id).get();\r\n    }\r\n\r\n\r\n    @PostMapping\r\n    public Algo newAlgo(@RequestBody Algo algo) {\r\n        return algoRepository.save(algo);\r\n    }\r\n}\r\n
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/ui/RestAlgos.java b/rest/demo1/src/main/java/com/example/demo/ui/RestAlgos.java
+--- a/rest/demo1/src/main/java/com/example/demo/ui/RestAlgos.java	(revision 9670da56d6fc85d7d5ae6048e1c49a2307e28d6e)
++++ b/rest/demo1/src/main/java/com/example/demo/ui/RestAlgos.java	(date 1796377056755)
+@@ -2,9 +2,9 @@
+ 
+ import com.example.demo.data.AlgoRepository;
+ import com.example.demo.domain.modelo.Algo;
++import com.example.demo.domain.useCases.AlgoService;
++import com.example.demo.ui.modelo.AlgoPostDTO;
+ import jakarta.servlet.http.HttpSession;
+-import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.*;
+ 
+ import java.util.List;
+@@ -14,14 +14,16 @@
+ public class RestAlgos {
+ 
+ 
+-private final AlgoRepository algoRepository;
++    private final AlgoRepository algoRepository;
++    private final AlgoService algoService;
+ 
+-    public RestAlgos(AlgoRepository algoRepository) {
++    public RestAlgos(AlgoRepository algoRepository, AlgoService algoService) {
+         this.algoRepository = algoRepository;
++        this.algoService = algoService;
+     }
+ 
+     @GetMapping
+-    public List<Algo> listAlgos(HttpSession session){
++    public List<Algo> listAlgos(HttpSession session) {
+         return algoRepository.findAll();
+     }
+ 
+@@ -32,7 +34,18 @@
+ 
+ 
+     @PostMapping
+-    public Algo newAlgo(@RequestBody Algo algo) {
+-        return algoRepository.save(algo);
++    public Algo newAlgo(@RequestBody AlgoPostDTO algo) {
++        return algoService.newAlgo(new Algo(0, algo.userId(), algo.nombre(), algo.descripcion()));
++    }
++
++    @PutMapping
++    public Algo updateAlgo(@RequestBody Algo algo, @RequestParam int id) {
++        return algoRepository.update(id, algo).get();
++    }
++
++
++    @DeleteMapping
++    public void deleteAlgo(@RequestParam int id) {
++        algoRepository.deleteById(id);
+     }
+ }
+Index: rest/demo1/src/test/java/com/example/demo/pruebas.http
+===================================================================
+diff --git a/rest/demo1/src/test/java/com/example/demo/pruebas.http b/rest/demo1/src/test/java/com/example/demo/pruebas.http
+--- a/rest/demo1/src/test/java/com/example/demo/pruebas.http	(revision 9670da56d6fc85d7d5ae6048e1c49a2307e28d6e)
++++ b/rest/demo1/src/test/java/com/example/demo/pruebas.http	(date 1796372752075)
+@@ -1,0 +1,40 @@
++GET http://localhost:8080/rest/algos
++Accept: application/json
++
++###
++@id = 1
++
++GET http://localhost:8080/rest/algos/{{id}}
++
++###
++POST http://localhost:8080/rest/algos
++Content-Type: application/json
++
++{ "id" : 6,
++  "userId": 6,
++  "nombre": "New Algorithm",
++  "descripcion": "This is a new algorithm."
++}
++
++###
++PUT http://localhost:8080/rest/algos?
++    id=2
++Content-Type: application/json
++
++{ "id" : 6,
++  "userId": 6,
++  "nombre": "Updated Algorithm",
++  "descripcion": "This is an updated algorithm."
++}
++
++###
++DELETE http://localhost:8080/rest/algos?
++    id=2
++
++###
++
++//http://localhost:8080/h2-console
++
++###
++
++
+Index: rest/demo1/src/main/java/com/example/demo/data/AlgoRepository.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.demo.data;\r\n\r\nimport com.example.demo.domain.modelo.Algo;\r\nimport org.springframework.stereotype.Repository;\r\n\r\nimport java.util.ArrayList;\r\nimport java.util.List;\r\nimport java.util.Optional;\r\n\r\n@Repository\r\n\r\npublic class AlgoRepository {\r\n    private final List<Algo> algos;\r\n    private int nextId = 4;\r\n\r\n\r\n    public AlgoRepository() {\r\n        this.algos = List.of(\r\n                new Algo(1, 1, \"Paralelepipedo\", \"Un paralelepipedo es un poliedro de seis caras que son paralelogramos.\"),\r\n                new Algo(2, 1, \"Madagascar\", \"Madagascar es una isla país ubicada en el océano Índico frente a la costa sureste de África.\"),\r\n                new Algo(3, 2, \"Nenufar\", \"El nenúfar es una planta acuática que pertenece a la familia Nymphaeaceae.\"),\r\n                new Algo(4, 2, \"Clerigo\", \"Clérigo es un término que se refiere a un miembro del clero o a un sacerdote.\")\r\n        );\r\n    }\r\n\r\n    public List<Algo> findAll() {\r\n        return new ArrayList<>(algos);\r\n    }\r\n\r\n\r\n\r\n    public Optional<Algo> findById(int id) {\r\n        return algos.stream()\r\n                .filter(algo -> algo.id() == id)\r\n                .findFirst();\r\n    }\r\n\r\n    public Algo save (Algo algo) {\r\n        int id = nextId++;\r\n        Algo newAlgo = new Algo(id, algo.userId(), algo.nombre(), algo.descripcion());\r\n        algos.add(newAlgo);\r\n        return newAlgo;\r\n    }\r\n\r\n    public Optional<Algo> update(int id, Algo algo) {\r\n        Optional<Algo> existingAlgo = findById(id);\r\n        existingAlgo.ifPresent(a -> {\r\n            algos.remove(a);\r\n            algos.add(new Algo(id, algo.userId(), algo.nombre(), algo.descripcion()));\r\n        });\r\n        return existingAlgo;\r\n    }\r\n\r\n\r\n\r\n\r\n}\r\n
+===================================================================
+diff --git a/rest/demo1/src/main/java/com/example/demo/data/AlgoRepository.java b/rest/demo1/src/main/java/com/example/demo/data/AlgoRepository.java
+--- a/rest/demo1/src/main/java/com/example/demo/data/AlgoRepository.java	(revision 9670da56d6fc85d7d5ae6048e1c49a2307e28d6e)
++++ b/rest/demo1/src/main/java/com/example/demo/data/AlgoRepository.java	(date 1796377056857)
+@@ -15,12 +15,11 @@
+ 
+ 
+     public AlgoRepository() {
+-        this.algos = List.of(
+-                new Algo(1, 1, "Paralelepipedo", "Un paralelepipedo es un poliedro de seis caras que son paralelogramos."),
+-                new Algo(2, 1, "Madagascar", "Madagascar es una isla país ubicada en el océano Índico frente a la costa sureste de África."),
+-                new Algo(3, 2, "Nenufar", "El nenúfar es una planta acuática que pertenece a la familia Nymphaeaceae."),
+-                new Algo(4, 2, "Clerigo", "Clérigo es un término que se refiere a un miembro del clero o a un sacerdote.")
+-        );
++        this.algos = new ArrayList<>();
++        algos.add(new Algo(1, 1, "Paralelepipedo", "Un paralelepipedo es un poliedro de seis caras que son paralelogramos."));
++        algos.add(new Algo(2, 1, "Madagascar", "Madagascar es una isla país ubicada en el océano Índico frente a la costa sureste de África."));
++        algos.add(new Algo(3, 2, "Nenufar", "El nenúfar es una planta acuática que pertenece a la familia Nymphaeaceae."));
++        algos.add(new Algo(4, 2, "Clerigo", "Clérigo es un término que se refiere a un miembro del clero o a un sacerdote."));
+     }
+ 
+     public List<Algo> findAll() {
+@@ -51,6 +50,11 @@
+         return existingAlgo;
+     }
+ 
++    public void deleteById(int id) {
++        algos.removeIf(algo -> algo.id() == id);
++    }
++
++
+ 
+ 
+ 
+Index: rest/demo1/src/main/resources/application.properties
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>spring.application.name=demo1\r\n
+===================================================================
+diff --git a/rest/demo1/src/main/resources/application.properties b/rest/demo1/src/main/resources/application.properties
+--- a/rest/demo1/src/main/resources/application.properties	(revision 9670da56d6fc85d7d5ae6048e1c49a2307e28d6e)
++++ b/rest/demo1/src/main/resources/application.properties	(date 1796323170657)
+@@ -1,1 +1,28 @@
+ spring.application.name=demo1
++
++# ============================================
++# H2 Database Configuration (En memoria)
++# ============================================
++spring.datasource.url=jdbc:h2:mem:securitydb
++spring.datasource.driver-class-name=org.h2.Driver
++spring.datasource.username=sa
++spring.datasource.password=
++
++# Consola H2 habilitada (acceder en http://localhost:8080/h2-console)
++spring.h2.console.enabled=true
++spring.h2.console.path=/h2-console
++
++# JPA / Hibernate
++spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
++spring.jpa.hibernate.ddl-auto=create-drop
++spring.jpa.defer-datasource-initialization=true
++spring.jpa.show-sql=true
++
++
++#docker run -d -p 1025:1025 -p 8025:8025 mailhog/mailhog
++spring.mail.host=localhost
++spring.mail.port=1025
++spring.mail.username=
++spring.mail.password=
++spring.mail.properties.mail.smtp.auth=false
++spring.mail.properties.mail.smtp.starttls.enable=false
